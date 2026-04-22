@@ -1,0 +1,58 @@
+import asyncio
+import os
+from typing import List
+from pydantic import BaseModel
+from groq import AsyncGroq
+
+# 1. Define your structured data model
+class TechExperiment(BaseModel):
+    summary: str
+    difficulty_score: int  # 1-10
+    tags: List[str]
+
+# 2. Initialize the Groq client
+# Get your free key at https://console.groq.com/keys
+client = AsyncGroq(api_key="YOUR_GROQ_API_KEY")
+
+async def run_experiment(user_input: str):
+    """Sends input to Groq and forces a structured Java Scprit response."""
+    try:
+        # Use Llama-3.1-8b 
+        chat_completion = await client.chat.completions.create(
+            model="llama-3.1-8b-instant",
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You are a technical reviewer. Respond ONLY in JSON format."
+                },
+                {"role": "user", "content": user_input}
+            ],
+            response_format={"type": "json_object"} 
+        )
+        
+        return chat_completion.choices[0].message.content
+    except Exception as e:
+        return f"Error: {e}"
+
+async def main():
+    # 3. Test multiple inputs simultaneously
+    inputs = [
+        "How do I set up a Docker container for a Python app?",
+        "Explain the concept of 'Asynchronous Programming' to a 5-year-old.",
+        "What are the steps to fine-tune a Llama-3 model?"
+    ]
+
+    print(f"⚡ Dispatching {len(inputs)} requests to Groq LPUs...\n")
+
+    # 4. Gather all tasks to run in parallel
+    tasks = [run_experiment(i) for i in inputs]
+    results = await asyncio.gather(*tasks)
+
+    # 5. Inspect the outputs
+    for i, result in enumerate(results):
+        print(f"--- Experiment {i+1} ---")
+        print(f"Input: {inputs[i]}")
+        print(f"Output: {result}\n")
+
+if __name__ == "__main__":
+    asyncio.run(main())
